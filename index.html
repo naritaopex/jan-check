@@ -2,515 +2,646 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JANコード照合アプリ</title>
-<script src="https://unpkg.com/@zxing/browser@0.2.1/umd/zxing-browser.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JANコード照合アプリ</title>
 
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;padding:12px;background:#f1f5f9;
- color:#1e293b;font-family:Arial,"Noto Sans JP",sans-serif
-}
-.container{max-width:600px;margin:auto}
-.header{text-align:center;margin-bottom:10px}
-.header h1{font-size:24px;margin:5px;font-weight:900}
-.sub-language{font-size:12px;line-height:1.6;color:#64748b}
+  <script src="https://unpkg.com/@zxing/browser@0.2.1/umd/zxing-browser.min.js"></script>
 
-/* 上部カメラ操作 */
-.top-controls{
- position:sticky;top:0;z-index:20;
- display:flex;gap:10px;padding:9px 0;
- background:#f1f5f9;
-}
-button{
- border:0;border-radius:10px;padding:13px 16px;
- font-size:15px;font-weight:bold;cursor:pointer;
- line-height:1.4
-}
-.top-controls button{flex:1;font-size:17px}
-.start-button{background:#16a34a;color:white}
-.stop-button{background:#475569;color:white}
-button:disabled{opacity:.4;cursor:not-allowed}
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-/* 照合結果 */
-.result-card{
- background:white;border:2px solid #cbd5e1;
- border-radius:16px;padding:14px;margin-bottom:12px;
- text-align:center;min-height:145px;
- box-shadow:0 3px 12px rgba(0,0,0,.07)
-}
-.result-label{font-size:13px;font-weight:bold;line-height:1.6}
-.result-status{
- font-size:64px;font-weight:900;line-height:1.1;
- margin:5px 0
-}
-.result-code{font-size:21px;font-weight:bold;overflow-wrap:anywhere}
-.result-name{font-size:15px;font-weight:bold;margin-top:8px;line-height:1.5}
-.result-card.ok{background:#dcfce7;border-color:#16a34a}
-.result-card.ok .result-status{color:#15803d}
-.result-card.ng{background:#fee2e2;border-color:#dc2626}
-.result-card.ng .result-status{color:#dc2626}
-.result-card.wait{background:white;border-color:#cbd5e1}
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #f1f5f9;
+      color: #1e293b;
+      font-family: Arial, "Noto Sans JP", sans-serif;
+    }
 
-/* カメラ */
-.camera-card{
- background:#17243a;border-radius:16px;padding:12px;
- margin-bottom:12px;box-shadow:0 3px 12px rgba(0,0,0,.12)
-}
-.camera-title{color:white;font-size:16px;font-weight:bold;margin-bottom:7px}
-.camera-status{color:#a7f3d0;font-size:13px;margin-bottom:9px}
-.camera-area{
- width:100%;aspect-ratio:4/3;background:#0b1220;
- border-radius:10px;overflow:hidden;position:relative;
- display:flex;align-items:center;justify-content:center
-}
-#video{width:100%;height:100%;object-fit:cover}
-.camera-placeholder{
- position:absolute;color:#94a3b8;font-size:14px;
- text-align:center;padding:20px;line-height:1.7;
- pointer-events:none
-}
-.scan-frame{
- position:absolute;width:82%;height:36%;
- border:2px solid #4ade80;border-radius:8px;
- pointer-events:none;transition:border-color .2s
-}
-.scan-line{
- position:absolute;width:90%;height:2px;
- background:#4ade80;box-shadow:0 0 8px #4ade80;
- animation:scan 1.4s linear infinite;
- pointer-events:none
-}
-@keyframes scan{
- 0%{transform:translateY(-45px)}
- 50%{transform:translateY(45px)}
- 100%{transform:translateY(-45px)}
-}
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
 
-/* 読み取り中は赤色 */
-.camera-card.scanning .scan-frame{
- border-color:#ef4444;
- box-shadow:0 0 14px rgba(239,68,68,.7)
-}
-.camera-card.scanning .scan-line{
- background:#ef4444;
- box-shadow:0 0 12px #ef4444
-}
-.camera-card.scanning .camera-status{
- color:#fca5a5;font-weight:bold
-}
-.camera-card.scanning .scan-frame{
- animation:pulse 1s infinite alternate
-}
-@keyframes pulse{
- from{opacity:.7}
- to{opacity:1}
-}
+    .header {
+      text-align: center;
+      margin-bottom: 12px;
+    }
 
-/* 手入力 */
-.manual-card{
- background:white;border-radius:14px;padding:14px;
- box-shadow:0 3px 12px rgba(0,0,0,.06)
-}
-.manual-title{font-size:16px;font-weight:bold;line-height:1.6;margin-bottom:9px}
-.manual-row{display:flex;gap:8px}
-input{
- flex:1;min-width:0;padding:13px;
- border:1px solid #cbd5e1;border-radius:8px;font-size:18px
-}
-.check-button{background:#2563eb;color:white;white-space:nowrap}
-.manual-result{margin-top:12px}
-.manual-result .result-status{font-size:54px}
-.message{
- text-align:center;font-size:12px;color:#64748b;
- margin-top:10px;min-height:18px
-}
-.language-small{font-size:11px;color:#94a3b8;line-height:1.6}
+    .header h1 {
+      font-size: 23px;
+      margin: 4px 0;
+      font-weight: 800;
+    }
 
-@media(max-width:380px){
- .result-status{font-size:52px}
- .manual-row{flex-direction:column}
- .check-button{width:100%}
-}
-</style>
+    .sub-language {
+      font-size: 12px;
+      line-height: 1.6;
+      color: #64748b;
+    }
+
+    /* 照合結果：幅を狭くして中央配置 */
+    .result-card {
+      width: 88%;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 10px;
+      margin: 0 auto 12px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+      border: 2px solid #e2e8f0;
+      text-align: center;
+      min-height: 120px;
+    }
+
+    .result-label {
+      font-size: 13px;
+      color: #475569;
+      font-weight: bold;
+      line-height: 1.6;
+      margin-bottom: 4px;
+    }
+
+    .result-status {
+      font-size: 60px;
+      line-height: 1.1;
+      font-weight: 900;
+      color: #64748b;
+      margin: 3px 0 8px;
+    }
+
+    .result-code {
+      font-size: 23px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      overflow-wrap: anywhere;
+      min-height: 28px;
+    }
+
+    .result-name {
+      font-size: 15px;
+      margin-top: 8px;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+      line-height: 1.5;
+    }
+
+    .result-card.ok {
+      background: #ecfdf5;
+      border-color: #16a34a;
+    }
+
+    .result-card.ok .result-status {
+      color: #15803d;
+    }
+
+    .result-card.ng {
+      background: #fef2f2;
+      border-color: #dc2626;
+    }
+
+    .result-card.ng .result-status {
+      color: #dc2626;
+    }
+
+    .result-card.wait {
+      background: #ffffff;
+      border-color: #cbd5e1;
+    }
+
+    .camera-card {
+      background: #17243a;
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+    }
+
+    .camera-title {
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: bold;
+      line-height: 1.6;
+      margin-bottom: 7px;
+    }
+
+    .camera-status {
+      color: #a7f3d0;
+      font-size: 12px;
+      margin-bottom: 9px;
+    }
+
+    .camera-area {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #0b1220;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* カメラ映像全体を表示 */
+    #video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #0b1220;
+    }
+
+    .camera-placeholder {
+      position: absolute;
+      color: #94a3b8;
+      font-size: 14px;
+      text-align: center;
+      padding: 20px;
+      pointer-events: none;
+      line-height: 1.7;
+    }
+
+    .scan-frame {
+      position: absolute;
+      width: 78%;
+      height: 35%;
+      border: 2px solid #4ade80;
+      border-radius: 8px;
+      pointer-events: none;
+      box-shadow: 0 0 10px rgba(74,222,128,0.3);
+    }
+
+    .scan-line {
+      position: absolute;
+      width: 90%;
+      height: 2px;
+      background: #4ade80;
+      box-shadow: 0 0 8px #4ade80;
+      animation: scan 2s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes scan {
+      0% { transform: translateY(-45px); }
+      50% { transform: translateY(45px); }
+      100% { transform: translateY(-45px); }
+    }
+
+    .camera-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 17px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      line-height: 1.5;
+    }
+
+    .start-button {
+      background: #16a34a;
+      color: white;
+    }
+
+    .stop-button {
+      background: #475569;
+      color: white;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .manual-card {
+      background: white;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    }
+
+    .manual-title {
+      font-size: 15px;
+      font-weight: bold;
+      line-height: 1.6;
+      margin-bottom: 9px;
+    }
+
+    .manual-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 17px;
+    }
+
+    .check-button {
+      background: #2563eb;
+      color: white;
+      padding: 10px 17px;
+      white-space: nowrap;
+    }
+
+    .message {
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+
+    .language-small {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: normal;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 380px) {
+      .result-status {
+        font-size: 50px;
+      }
+
+      .result-code {
+        font-size: 19px;
+      }
+
+      .manual-row {
+        flex-direction: column;
+      }
+
+      .check-button {
+        width: 100%;
+      }
+    }
+  </style>
 </head>
 
 <body>
 <div class="container">
 
-<div class="header">
- <h1>JANコード照合</h1>
- <div class="sub-language">
- JAN कोड जाँच<br>Kiểm tra mã JAN
- </div>
-</div>
-
-<!-- 最上部カメラ操作 -->
-<div class="top-controls">
- <button id="startButton" class="start-button" onclick="startCamera()">
-  カメラ起動
- </button>
- <button id="stopButton" class="stop-button" onclick="stopCamera()" disabled>
-  停止
- </button>
-</div>
-
-<!-- メイン照合結果 -->
-<div id="resultCard" class="result-card wait">
- <div class="result-label">
-  照 合 結 果<br>
-  <span class="language-small">जाँचको नतिजा / Kết quả kiểm tra</span>
- </div>
- <div id="resultStatus" class="result-status">---</div>
- <div id="resultCode" class="result-code">JANコード未読み取り</div>
- <div id="resultName" class="result-name"></div>
-</div>
-
-<!-- カメラ -->
-<div id="cameraCard" class="camera-card">
- <div class="camera-title">
-  カメラ読み取り<br>
-  <span class="language-small">
-   क्यामेराबाट स्क्यान / Quét bằng camera
-  </span>
- </div>
-
- <div id="cameraStatus" class="camera-status">
-  ● カメラ停止中 / क्यामेरा बन्द / Camera đang tắt
- </div>
-
- <div class="camera-area">
-  <video id="video" muted playsinline></video>
-  <div id="cameraPlaceholder" class="camera-placeholder">
-   カメラを起動してください<br>
-   क्यामेरा सुरु गर्नुहोस्<br>
-   Vui lòng bật camera
+  <div class="header">
+    <h1>JANコード照合</h1>
+    <div class="sub-language">
+      JAN कोड जाँच<br>
+      Kiểm tra mã JAN
+    </div>
   </div>
-  <div class="scan-frame"></div>
-  <div class="scan-line"></div>
- </div>
-</div>
 
-<!-- 手入力 -->
-<div class="manual-card">
- <div class="manual-title">
-  手入力で照合<br>
-  <span class="language-small">
-   हातैले कोड प्रविष्ट गर्नुहोस्<br>
-   Nhập mã thủ công
-  </span>
- </div>
+  <!-- 照合結果 -->
+  <div id="resultCard" class="result-card wait">
+    <div class="result-label">
+      照 合 結 果<br>
+      <span class="language-small">जाँचको नतिजा / Kết quả kiểm tra</span>
+    </div>
 
- <div class="manual-row">
-  <input id="manualCode" type="text" inputmode="numeric"
-   placeholder="JANコードを入力 / Nhập mã JAN" autocomplete="off">
-  <button class="check-button" onclick="manualCheck()">照合する</button>
- </div>
+    <div id="resultStatus" class="result-status">---</div>
+    <div id="resultCode" class="result-code">JANコード未読み取り</div>
+    <div id="resultName" class="result-name"></div>
+  </div>
 
- <!-- 手入力専用結果 -->
- <div id="manualResult" class="manual-result result-card wait">
-  <div class="result-label">手入力 照合結果</div>
-  <div id="manualStatus" class="result-status">---</div>
-  <div id="manualResultCode" class="result-code">JANコード未入力</div>
-  <div id="manualResultName" class="result-name"></div>
- </div>
+  <!-- カメラ -->
+  <div class="camera-card">
 
- <div class="language-small">
-  जाँच गर्नुहोस् / Kiểm tra
- </div>
- <div id="message" class="message">
-  カメラまたは手入力で照合できます
- </div>
-</div>
+    <div class="camera-title">
+      カメラ読み取り<br>
+      <span class="language-small">
+        क्यामेराबाट स्क्यान / Quét bằng camera
+      </span>
+    </div>
+
+    <div id="cameraStatus" class="camera-status">
+      ● カメラ停止中 / क्यामेरा बन्द / Camera đang tắt
+    </div>
+
+    <div class="camera-area">
+      <video id="video" muted playsinline></video>
+
+      <div id="cameraPlaceholder" class="camera-placeholder">
+        カメラを起動してください<br>
+        क्यामेरा सुरु गर्नुहोस्<br>
+        Vui lòng bật camera
+      </div>
+
+      <div class="scan-frame"></div>
+      <div class="scan-line"></div>
+    </div>
+
+    <div class="camera-buttons">
+      <button id="startButton" class="start-button"
+        onclick="startCamera()">
+        カメラ起動
+      </button>
+
+      <button id="stopButton" class="stop-button"
+        onclick="stopCamera()" disabled>
+        停止
+      </button>
+    </div>
+
+    <div class="language-small" style="text-align:center; margin-top:7px;">
+      क्यामेरा सुरु गर्नुहोस् / Bật camera　・
+      रोक्नुहोस् / Dừng
+    </div>
+
+  </div>
+
+  <!-- 手入力 -->
+  <div class="manual-card">
+
+    <div class="manual-title">
+      手入力で照合<br>
+      <span class="language-small">
+        हातैले कोड प्रविष्ट गर्नुहोस्<br>
+        Nhập mã thủ công
+      </span>
+    </div>
+
+    <div class="manual-row">
+      <input
+        id="manualCode"
+        type="text"
+        inputmode="numeric"
+        placeholder="JANコードを入力 / Nhập mã JAN"
+        autocomplete="off"
+      >
+
+      <button class="check-button" onclick="manualCheck()">
+        照合する
+      </button>
+    </div>
+
+    <div class="language-small" style="margin-top:7px;">
+      जाँच गर्नुहोस् / Kiểm tra
+    </div>
+
+    <div id="message" class="message">
+      カメラまたは手入力で照合できます
+    </div>
+
+  </div>
 
 </div>
 
 <script>
-const GAS_URL =
-"https://script.google.com/macros/s/AKfycbzFcH1JAasKc47KmhzLRpCccD8-RKuWtPzZbNns78twFSlKqFfBskX6fmg8jdeWeEj3Jg/exec";
+  const GAS_URL =
+    "https://script.google.com/macros/s/AKfycbzFcH1JAasKc47KmhzLRpCccD8-RKuWtPzZbNns78twFSlKqFfBskX6fmg8jdeWeEj3Jg/exec";
 
-let reader=null;
-let controls=null;
-let lastScannedCode="";
-let lastScannedTime=0;
-let isChecking=false;
+  let reader = null;
+  let controls = null;
+  let lastScannedCode = "";
+  let lastScannedTime = 0;
+  let isChecking = false;
 
-const video=document.getElementById("video");
-const cameraCard=document.getElementById("cameraCard");
+  const video = document.getElementById("video");
 
-function setCameraStatus(text){
- document.getElementById("cameraStatus").textContent=text;
-}
-function showMessage(text){
- document.getElementById("message").textContent=text;
-}
-
-// カメラ起動
-async function startCamera(){
- if(typeof ZXingBrowser==="undefined"){
-  showMessage("読み取りライブラリを読み込めません。再読み込みしてください。");
-  return;
- }
-
- try{
-  stopCamera();
-
-  reader=new ZXingBrowser.BrowserMultiFormatReader();
-
-  setCameraStatus("● カメラ起動中...");
-  document.getElementById("cameraPlaceholder").style.display="none";
-  document.getElementById("startButton").disabled=true;
-
-  const constraints={
-   audio:false,
-   video:{
-    facingMode:{ideal:"environment"},
-    width:{ideal:1280},
-    height:{ideal:720},
-    frameRate:{ideal:30,max:30}
-   }
-  };
-
-  controls=await reader.decodeFromConstraints(
-   constraints,
-   video,
-   (result,error)=>{
-    if(result){
-     const code=result.getText();
-     const now=Date.now();
-
-     // 同一コードの連続読み取りを抑制
-     if(
-      code!==lastScannedCode ||
-      now-lastScannedTime>3000
-     ){
-      lastScannedCode=code;
-      lastScannedTime=now;
-      checkCode(code,"camera");
-     }
+  // カメラ起動
+  async function startCamera() {
+    if (typeof ZXingBrowser === "undefined") {
+      showMessage("読み取りライブラリを読み込めません。ページを再読み込みしてください。");
+      return;
     }
-   }
-  );
 
-  // 対応端末では連続オートフォーカスを利用
-  const stream=video.srcObject;
-  if(stream){
-   const track=stream.getVideoTracks()[0];
-   if(track && track.applyConstraints){
-    try{
-     await track.applyConstraints({
-      advanced:[{focusMode:"continuous"}]
-     });
-    }catch(e){
-     console.log("オートフォーカス設定は未対応");
+    try {
+      stopCamera();
+
+      reader = new ZXingBrowser.BrowserMultiFormatReader();
+
+      setCameraStatus("● カメラ起動中...");
+      document.getElementById("cameraPlaceholder").style.display = "none";
+      document.getElementById("startButton").disabled = true;
+
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cameras = devices.filter(d => d.kind === "videoinput");
+
+      let selectedDeviceId;
+
+      if (cameras.length > 0) {
+        const backCamera = cameras.find(d =>
+          /back|rear|environment|背面/i.test(d.label)
+        );
+
+        selectedDeviceId = backCamera
+          ? backCamera.deviceId
+          : cameras[cameras.length - 1].deviceId;
+      }
+
+      const constraints = {
+        video: selectedDeviceId
+          ? { deviceId: { exact: selectedDeviceId } }
+          : { facingMode: "environment" }
+      };
+
+      controls = await reader.decodeFromConstraints(
+        constraints,
+        video,
+        (result, error) => {
+          if (result) {
+            const code = result.getText();
+            const now = Date.now();
+
+            if (
+              code !== lastScannedCode ||
+              now - lastScannedTime > 3000
+            ) {
+              lastScannedCode = code;
+              lastScannedTime = now;
+              checkCode(code);
+            }
+          }
+        }
+      );
+
+      setCameraStatus("● 読み取り中 / स्क्यान हुँदैछ / Đang quét");
+      document.getElementById("stopButton").disabled = false;
+
+    } catch (error) {
+      console.error(error);
+      stopCamera();
+
+      let message = "カメラを起動できませんでした。";
+
+      if (error.name === "NotAllowedError") {
+        message = "カメラの使用が許可されていません。ブラウザの設定を確認してください。";
+      } else if (error.name === "NotFoundError") {
+        message = "カメラが見つかりませんでした。";
+      } else if (error.name === "NotReadableError") {
+        message = "カメラが他のアプリで使用されている可能性があります。";
+      } else {
+        message += error.message || "";
+      }
+
+      setCameraStatus("● 起動エラー");
+      showMessage(message);
     }
-   }
   }
 
-  cameraCard.classList.add("scanning");
-  setCameraStatus("● 読み取り中 / स्क्यान हुँदैछ / Đang quét");
-  document.getElementById("stopButton").disabled=false;
+  // カメラ停止
+  function stopCamera() {
+    if (controls) {
+      controls.stop();
+      controls = null;
+    }
 
- }catch(error){
-  console.error(error);
-  stopCamera();
+    if (video.srcObject) {
+      video.srcObject.getTracks().forEach(track => track.stop());
+      video.srcObject = null;
+    }
 
-  let message="カメラを起動できませんでした。";
+    document.getElementById("startButton").disabled = false;
+    document.getElementById("stopButton").disabled = true;
+    document.getElementById("cameraPlaceholder").style.display = "block";
 
-  if(error.name==="NotAllowedError"){
-   message="カメラの使用が許可されていません。ブラウザの設定を確認してください。";
-  }else if(error.name==="NotFoundError"){
-   message="カメラが見つかりませんでした。";
-  }else if(error.name==="NotReadableError"){
-   message="カメラが他のアプリで使用されている可能性があります。";
-  }else{
-   message+=error.message||"";
+    setCameraStatus("● カメラ停止中 / क्यामेरा बन्द / Camera đang tắt");
   }
 
-  setCameraStatus("● 起動エラー");
-  showMessage(message);
- }
-}
+  // 手入力
+  function manualCheck() {
+    const code = document.getElementById("manualCode").value.trim();
 
-// カメラ停止
-function stopCamera(){
- if(controls){
-  controls.stop();
-  controls=null;
- }
- if(video.srcObject){
-  video.srcObject.getTracks().forEach(track=>track.stop());
-  video.srcObject=null;
- }
+    if (!code) {
+      showMessage("JANコードを入力してください。");
+      return;
+    }
 
- cameraCard.classList.remove("scanning");
- document.getElementById("startButton").disabled=false;
- document.getElementById("stopButton").disabled=true;
- document.getElementById("cameraPlaceholder").style.display="block";
-
- setCameraStatus("● カメラ停止中 / क्यामेरा बन्द / Camera đang tắt");
-}
-
-// 手入力
-function manualCheck(){
- const code=document.getElementById("manualCode").value.trim();
-
- if(!code){
-  showMessage("JANコードを入力してください。");
-  return;
- }
-
- checkCode(code,"manual");
-}
-
-// Enterキー
-document.getElementById("manualCode").addEventListener("keydown",e=>{
- if(e.key==="Enter")manualCheck();
-});
-
-// 結果カード表示
-function setCard(card,status,code,name,type){
- card.className="result-card "+type;
- status.textContent=type==="ok"?"OK":type==="ng"?"NG":"...";
- code.textContent=status.dataset.code||"";
- name.textContent=status.dataset.name||"";
-}
-
-// 照合
-function checkCode(code,source){
- if(isChecking)return;
-
- isChecking=true;
- showWorking(code);
-
- if(source==="manual"){
-  setManualWorking(code);
- }
-
- showMessage("商品データを確認しています...");
-
- const callbackName=
-  "janCallback_"+Date.now()+"_"+Math.floor(Math.random()*10000);
-
- const script=document.createElement("script");
- let completed=false;
-
- const timeout=setTimeout(()=>{
-  finish();
-  showMessage("通信がタイムアウトしました。もう一度お試しください。");
-  showWaiting();
-  if(source==="manual")showManualWaiting();
- },12000);
-
- function finish(){
-  if(completed)return;
-  completed=true;
-  clearTimeout(timeout);
-  delete window[callbackName];
-  script.remove();
-  isChecking=false;
- }
-
- window[callbackName]=function(data){
-  finish();
-
-  if(data.error){
-   showMessage("照合エラー："+data.error);
-   showWaiting();
-   if(source==="manual")showManualWaiting();
-   return;
+    checkCode(code);
   }
 
-  showResult(data);
+  // Enterキーで照合
+  document.getElementById("manualCode").addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      manualCheck();
+    }
+  });
 
-  if(source==="manual"){
-   showManualResult(data);
+  // JANコード照合
+  function checkCode(code) {
+    if (isChecking) return;
+
+    isChecking = true;
+
+    showWorking(code);
+    showMessage("商品データを確認しています...");
+
+    const callbackName =
+      "janCallback_" + Date.now() + "_" +
+      Math.floor(Math.random() * 10000);
+
+    const script = document.createElement("script");
+
+    let completed = false;
+
+    const timeout = setTimeout(() => {
+      finish();
+      showMessage("通信がタイムアウトしました。もう一度お試しください。");
+      showWaiting();
+    }, 10000);
+
+    function finish() {
+      if (completed) return;
+      completed = true;
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+      isChecking = false;
+    }
+
+    window[callbackName] = function(data) {
+      finish();
+
+      if (data.error) {
+        showMessage("照合エラー：" + data.error);
+        showWaiting();
+        return;
+      }
+
+      showResult(data);
+    };
+
+    script.src =
+      GAS_URL +
+      "?action=check" +
+      "&jan=" + encodeURIComponent(code) +
+      "&callback=" + callbackName;
+
+    script.onerror = function() {
+      finish();
+      showWaiting();
+      showMessage("通信に失敗しました。ネットワークを確認してください。");
+    };
+
+    document.body.appendChild(script);
   }
- };
 
- script.src=
-  GAS_URL+
-  "?action=check"+
-  "&jan="+encodeURIComponent(code)+
-  "&callback="+callbackName;
+  // 照合中
+  function showWorking(code) {
+    const card = document.getElementById("resultCard");
 
- script.onerror=function(){
-  finish();
-  showWaiting();
-  if(source==="manual")showManualWaiting();
-  showMessage("通信に失敗しました。ネットワークを確認してください。");
- };
+    card.className = "result-card wait";
 
- document.body.appendChild(script);
-}
+    document.getElementById("resultStatus").textContent = "...";
+    document.getElementById("resultCode").textContent = code;
+    document.getElementById("resultName").textContent = "照合中...";
+  }
 
-// メイン結果：照合中
-function showWorking(code){
- document.getElementById("resultCard").className="result-card wait";
- document.getElementById("resultStatus").textContent="...";
- document.getElementById("resultCode").textContent=code;
- document.getElementById("resultName").textContent="照合中...";
-}
+  // 初期表示
+  function showWaiting() {
+    const card = document.getElementById("resultCard");
 
-// メイン結果：初期化
-function showWaiting(){
- document.getElementById("resultCard").className="result-card wait";
- document.getElementById("resultStatus").textContent="---";
- document.getElementById("resultCode").textContent="JANコード未読み取り";
- document.getElementById("resultName").textContent="";
-}
+    card.className = "result-card wait";
 
-// メイン結果：表示
-function showResult(data){
- const card=document.getElementById("resultCard");
- document.getElementById("resultCode").textContent=data.jan||"";
+    document.getElementById("resultStatus").textContent = "---";
+    document.getElementById("resultCode").textContent = "JANコード未読み取り";
+    document.getElementById("resultName").textContent = "";
+  }
 
- if(data.found){
-  card.className="result-card ok";
-  document.getElementById("resultStatus").textContent="OK";
-  document.getElementById("resultName").textContent=data.name||"商品名未登録";
-  showMessage("登録されている商品です。");
- }else{
-  card.className="result-card ng";
-  document.getElementById("resultStatus").textContent="NG";
-  document.getElementById("resultName").textContent="データベースに登録されていません";
-  showMessage("未登録の商品です。");
- }
-}
+  // 結果表示
+  function showResult(data) {
+    const card = document.getElementById("resultCard");
 
-// 手入力結果：照合中
-function setManualWorking(code){
- document.getElementById("manualResult").className="manual-result result-card wait";
- document.getElementById("manualStatus").textContent="...";
- document.getElementById("manualResultCode").textContent=code;
- document.getElementById("manualResultName").textContent="照合中...";
-}
+    document.getElementById("resultCode").textContent = data.jan || "";
 
-// 手入力結果：初期化
-function showManualWaiting(){
- document.getElementById("manualResult").className="manual-result result-card wait";
- document.getElementById("manualStatus").textContent="---";
- document.getElementById("manualResultCode").textContent="JANコード未入力";
- document.getElementById("manualResultName").textContent="";
-}
+    if (data.found) {
+      card.className = "result-card ok";
 
-// 手入力結果：表示
-function showManualResult(data){
- const card=document.getElementById("manualResult");
- document.getElementById("manualResultCode").textContent=data.jan||"";
+      document.getElementById("resultStatus").textContent = "OK";
+      document.getElementById("resultName").textContent =
+        data.name || "商品名未登録";
 
- if(data.found){
-  card.className="manual-result result-card ok";
-  document.getElementById("manualStatus").textContent="OK";
-  document.getElementById("manualResultName").textContent=data.name||"商品名未登録";
- }else{
-  card.className="manual-result result-card ng";
-  document.getElementById("manualStatus").textContent="NG";
-  document.getElementById("manualResultName").textContent="データベースに登録されていません";
- }
-}
+      showMessage("登録されている商品です。");
+    } else {
+      card.className = "result-card ng";
+
+      document.getElementById("resultStatus").textContent = "NG";
+      document.getElementById("resultName").textContent =
+        "データベースに登録されていません";
+
+      showMessage("未登録の商品です。");
+    }
+  }
+
+  function setCameraStatus(text) {
+    document.getElementById("cameraStatus").textContent = text;
+  }
+
+  function showMessage(text) {
+    document.getElementById("message").textContent = text;
+  }
 </script>
+
 </body>
 </html>
